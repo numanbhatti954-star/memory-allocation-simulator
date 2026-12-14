@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MemoryLab – Fixed Partition Simulator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef1f6;--card:#fff;--ink:#14213d;--mute:#5b6478;--line:#d8deea;--proc:#0f766e;--procbg:#cdeee9;--frag:#d97706;--fragbg:#fde7c3;--free:#e3e8f2;--accent:#3b4cca;--bad:#b42318;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1424;--card:#171f35;--ink:#e8ecf7;--mute:#9aa5c0;--line:#2a3554;--proc:#4fd1c0;--procbg:#12413f;--frag:#f5a524;--fragbg:#4a3411;--free:#222c48;--accent:#8d9bff;--bad:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+.mono{font-family:ui-monospace,Consolas,"Courier New",monospace}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:var(--card);border-right:1px solid var(--line);padding:20px 14px;position:sticky;top:0;height:100vh;align-self:start}
+.logo{font:700 20px ui-monospace,Consolas,"Courier New",monospace;padding:0 8px 4px}.logo b{color:var(--accent)}
+.tag{padding:0 8px 18px;color:var(--mute);font-size:12px}
+nav button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:10px 12px;border-radius:8px;font:inherit;cursor:pointer}
+nav button:hover{background:var(--free)}nav button.on{background:var(--accent);color:#fff;font-weight:600}
+main{padding:24px clamp(16px,3vw,36px) 40px;max-width:1100px;width:100%}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-bottom:18px}
+h1{margin:0;font-size:26px}.sub{color:var(--mute);margin:2px 0 0}
+button.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+button.btn:hover{border-color:var(--accent)}button.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button.btn.dng{color:var(--bad)}button.btn:disabled{opacity:.45;cursor:not-allowed}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.stat small{color:var(--mute);display:block}.stat .v{font:600 28px ui-monospace,Consolas,"Courier New",monospace}.stat .v i{font-size:14px;color:var(--mute);font-style:normal}
+.stat.f .v{color:var(--frag)}.stat.p .v{color:var(--proc)}
+h2{font-size:17px;margin:0 0 4px}.card>.sub{margin-bottom:12px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.u{background:var(--proc)}.fr{background:var(--frag)}.fe{background:var(--free);border:1px solid var(--line)}
+.mem{display:flex;gap:6px;align-items:stretch;overflow-x:auto}
+.part{min-width:112px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--free);display:flex;flex-direction:column}
+.part h3{margin:0;padding:6px 8px;font:600 12px ui-monospace,Consolas,"Courier New",monospace;display:flex;justify-content:space-between;background:var(--card)}
+.slot{height:130px;display:flex;flex-direction:column;justify-content:flex-end}
+.slot .used{min-height:44px;background:var(--procbg);color:var(--proc);padding:6px 8px;font-size:12px;font-weight:600;border-top:3px solid var(--proc);overflow:hidden}
+.slot .gap{background:var(--fragbg);color:var(--frag);font:600 12px ui-monospace,Consolas,"Courier New",monospace;padding:4px 8px;border-top:1px dashed var(--frag);text-align:center}
+.slot .free{margin:auto;color:var(--mute);font-size:12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:600;font-size:12px}tfoot td{font-weight:700;border:0}
+tr.cur td{background:var(--free)}
+.pill{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}.pill.a{background:var(--procbg);color:var(--proc)}.pill.n{background:var(--fragbg);color:var(--frag)}
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0}.bar>span{width:90px;font-size:13px}.track{flex:1;height:18px;background:var(--free);border-radius:5px;display:flex;overflow:hidden}
+.track div:first-child{background:var(--proc)}.track div:last-child{background:var(--frag)}
+.big{font:600 44px ui-monospace,Consolas,"Courier New",monospace;color:var(--frag)}
+.formula{font-family:ui-monospace,Consolas,"Courier New",monospace;background:var(--free);padding:10px 14px;border-radius:8px;display:inline-block;margin-top:6px}
+.log{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.log time{margin-left:auto;color:var(--mute);font-size:12px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:7px;flex:none;background:var(--accent)}.dot.success{background:var(--proc)}.dot.warning{background:var(--frag)}
+form.g{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
+input,select{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.err{color:var(--bad);font-weight:600;margin:8px 0 0}.note{background:var(--procbg);color:var(--proc);padding:10px 14px;border-radius:8px;margin-bottom:14px;font-weight:600}
+.empty{color:var(--mute);padding:18px;text-align:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.ov{position:fixed;inset:0;background:rgba(10,15,30,.55);display:grid;place-items:center;padding:16px;z-index:9}
+.modal{background:var(--card);border-radius:12px;padding:20px;width:min(420px,100%);display:grid;gap:12px}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+@media (max-width:760px){.app{grid-template-columns:1fr}aside{position:static;height:auto;padding:12px}nav{display:flex;gap:4px;overflow-x:auto}nav button{white-space:nowrap;width:auto}.tag{display:none}.mem{overflow-x:auto}.part{min-width:120px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside><div class="logo">Memory<b>Lab</b></div><div class="tag">Fixed partitions · First / Best / Worst Fit</div><nav id="nav"></nav></aside>
+<main id="main"></main>
+</div>
+<div id="modal"></div>
+<script>
+(function(){
+"use strict";
+var KEY="memory-lab-v3",ALGOS=["first","best","worst"];
+var NAMES={first:"First Fit",best:"Best Fit",worst:"Worst Fit"};
+var DESC={first:"Picks the first free partition (scanning from P1) that is big enough.",best:"Picks the smallest free partition that is big enough, so the least space is wasted.",worst:"Picks the largest free partition, leaving the biggest possible leftover."};
+var TABS=[["overview","Overview"],["config","Memory configuration"],["processes","Process management"],["allocation","Allocate / Deallocate"],["analysis","Fragmentation analysis"],["history","History"],["learn","Learn the concepts"]];
+var TITLES={overview:["Simulation overview","Memory, processes and allocation at a glance."],config:["Memory configuration","Define the fixed partitions that make up your memory."],processes:["Process management","Create and remove processes. Utilization and fragmentation stay visible."],allocation:["Allocate / Deallocate","Choose a fit, place processes in partitions, and free them again."],analysis:["Internal fragmentation","Unused space inside occupied partitions."],history:["Simulation history","Every allocation decision, newest first."],learn:["Learn the concepts","The ideas behind the simulation."]};
+var S=load(),view="processes",notice="",modal=null,err="",draft=null;
+function empty(){return{total:0,algo:(S&&S.algo)||"first",partitions:[],processes:[],history:[]}}
+function rec(s,m,k){s.history.unshift({time:new Date().toISOString(),kind:k||"info",message:m});return s}
+function cfg(total,sizes){if(!isFinite(total)||total<=0||!sizes.length||sizes.some(function(x){return !isFinite(x)||x<=0}))throw Error("Enter positive memory and partition sizes.");
+if(sizes.reduce(function(a,b){return a+b},0)>total)throw Error("Partition sizes add up to "+sizes.reduce(function(a,b){return a+b},0)+" KB, which is more than total memory ("+total+" KB). Increase total memory or press Use partition sum as total.");
+return rec({total:total,algo:(S&&S.algo)||"first",partitions:sizes.map(function(z,i){return{id:"P"+(i+1),size:z}}),processes:[],history:[]},"Memory configured: "+total+" KB across "+sizes.length+" fixed partitions.","success")}
+function part(id){return S.partitions.filter(function(p){return p.id===id})[0]}
+function taken(){var t={};S.processes.forEach(function(x){if(x.pid)t[x.pid]=1});return t}
+function choose(algo,size,t){var c=S.partitions.filter(function(q){return q.size>=size&&!t[q.id]});if(!c.length)return null;var b=c[0];
+c.forEach(function(q){if(algo==="best"&&q.size<b.size)b=q;if(algo==="worst"&&q.size>b.size)b=q});return b}
+function add(id,name,size){id=id.trim();name=name.trim();if(!id||!name||!isFinite(size)||size<=0)throw Error("Enter a process ID, name, and positive memory size.");
+if(S.processes.some(function(p){return p.id.toLowerCase()===id.toLowerCase()}))throw Error("Process IDs must be unique.");
+S.processes.push({id:id,name:name,size:size,pid:null});rec(S,id+" ("+name+") created with "+size+" KB.")}
+function alloc(id,want){var p=S.processes.filter(function(x){return x.id===id})[0];if(!p||p.pid)return;
+var t=taken(),f=want?part(want):choose(S.algo,p.size,t),n=want?"manual choice":NAMES[S.algo];if(want&&(!f||t[f.id]||f.size<p.size)){rec(S,id+": "+want+" is not free or is too small for "+p.size+" KB.","warning");return}
+if(!f){rec(S,id+": "+n+" failed. No free partition can hold "+p.size+" KB. Free now: "+(S.partitions.filter(function(q){return !t[q.id]}).map(function(q){return q.id+" ("+q.size+" KB)"}).join(", ")||"none")+". Deallocate a process first.","warning");return}
+p.pid=f.id;rec(S,id+" allocated to "+f.id+" using "+n+". Internal fragmentation: "+f.size+" − "+p.size+" = "+(f.size-p.size)+" KB.","success")}
+function dealloc(id){var p=S.processes.filter(function(x){return x.id===id})[0];if(!p||!p.pid)return;rec(S,id+" deallocated. "+p.pid+" is now free; its internal fragmentation is 0 KB.");p.pid=null}
+function remove(id){dealloc(id);S.processes=S.processes.filter(function(p){return p.id!==id});rec(S,id+" removed.")}
+function m(){var a=S.processes.filter(function(p){return p.pid}),used=0,fr=0;a.forEach(function(p){used+=p.size;fr+=part(p.pid).size-p.size});
+return{a:a.length,u:S.processes.length-a.length,free:S.partitions.length-a.length,used:used,frag:fr,util:S.total?used/S.total*100:0}}
+function compare(){return ALGOS.map(function(k){var t={},a=0,fr=0,used=0;
+S.processes.forEach(function(p){var f=choose(k,p.size,t);if(f){t[f.id]=1;a++;fr+=f.size-p.size;used+=p.size}});
+return{k:k,a:a,u:S.processes.length-a,frag:fr,util:S.total?used/S.total*100:0}})}
+function pn(i){return i<26?String.fromCharCode(65+i):String(i+1)}
+function demo(){var has=S.partitions.length>0,ps=has?S.partitions.map(function(q){return q.size}):[100,200,300,400],tot=has?S.total:1000;S=cfg(tot,ps);
+ps.forEach(function(z,i){add("A"+(i+1),"Process "+pn(i),z);alloc("A"+(i+1),"P"+(i+1))});
+var so=ps.slice().sort(function(a,b){return a-b});[so[0],so[Math.floor(so.length/2)]].forEach(function(z,j){var n=ps.length+j;add("A"+(n+1),"Process "+pn(n),Math.max(1,Math.floor(z/2)))})}
+function load(){try{var r=JSON.parse(localStorage.getItem(KEY));if(r&&Array.isArray(r.partitions)&&Array.isArray(r.processes)&&Array.isArray(r.history)&&typeof r.total==="number"){if(ALGOS.indexOf(r.algo)<0)r.algo="first";return r}}catch(e){}
+S=undefined;S={total:0,algo:"first",partitions:[],processes:[],history:[]};S=cfg(1000,[100,200,300,400]);return S}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function legend(){return '<div class="legend"><span><i class="u"></i>Process memory</span><span><i class="fr"></i>Internal fragmentation</span><span><i class="fe"></i>Free partition</span></div>'}
+function algoBar(){return '<section class="card"><h2>Allocation algorithm: '+NAMES[S.algo]+'</h2><p class="sub">'+DESC[S.algo]+' Changing it affects new allocations only.</p><div class="acts" style="justify-content:flex-start">'+ALGOS.map(function(k){return '<button class="btn'+(S.algo===k?' pri':'')+'" data-a="algo" data-id="'+k+'">'+NAMES[k]+'</button>'}).join("")+'</div></section>'}
+function stats(){var k=m();return '<div class="stats">'+
+[["Total memory",S.total.toLocaleString(),"KB",S.partitions.length+" fixed partitions",""],["Allocated processes",k.a,"/ "+S.processes.length,k.u+" unallocated · "+k.free+" free partitions","p"],["Internal fragmentation",k.frag,"KB","Unused inside occupied partitions","f"],["Utilization",Math.round(k.util),"%",k.used+" KB held by processes",""]]
+.map(function(c){return '<div class="card stat '+c[4]+'" style="margin:0"><small>'+c[0]+'</small><div class="v">'+c[1]+' <i>'+c[2]+'</i></div><small>'+c[3]+'</small></div>'}).join("")+'</div>'}
+function map(){var h='<section class="card"><h2>Memory layout</h2><p class="sub">'+S.partitions.length+' partitions · '+S.total.toLocaleString()+' KB</p>'+legend();
+if(!S.partitions.length)return h+'<div class="empty">No memory configured yet. Open Memory configuration to create partitions.</div></section>';
+h+='<div class="mem">'+S.partitions.map(function(q){var p=S.processes.filter(function(x){return x.pid===q.id})[0],gap=p?q.size-p.size:0;
+return '<div class="part" style="flex:'+q.size+' 1 0"><h3><span>'+q.id+'</span><span>'+q.size+' KB</span></h3><div class="slot">'+(p?(gap>0?'<div class="gap" style="flex:'+gap+' 0 auto;min-height:24px">'+gap+' KB unused</div>':'')+'<div class="used" style="flex:'+p.size+' 1 0">'+esc(p.name)+'<br>'+p.size+' KB</div>':'<div class="free">Available</div>')+'</div></div>'}).join("")+'</div></section>';return h}
+function ptable(compact){var rows=compact?S.processes.slice(0,5):S.processes;
+if(!rows.length)return '<div class="empty">No processes yet. Add one to start allocating.</div>';
+return '<div class="scroll"><table><thead><tr><th>Process</th><th>Memory</th><th>Partition</th><th>Status</th><th></th></tr></thead><tbody>'+rows.map(function(p){return '<tr><td><b>'+esc(p.name)+'</b> <span class="mono" style="color:var(--mute)">'+esc(p.id)+'</span></td><td class="mono">'+p.size+' KB</td><td class="mono">'+(p.pid||"—")+'</td><td><span class="pill '+(p.pid?"a":"n")+'">'+(p.pid?"Allocated":"Unallocated")+'</span></td><td>'+(p.pid?'<button class="btn" data-a="dealloc" data-id="'+esc(p.id)+'">Deallocate</button>':'<button class="btn pri" data-a="alloc" data-id="'+esc(p.id)+'">Allocate</button>')+(compact?"":' <button class="btn dng" data-a="remove" data-id="'+esc(p.id)+'">Remove</button>')+'</td></tr>'}).join("")+'</tbody></table></div>'}
+function maxPart(){return Math.max.apply(null,[0].concat(S.partitions.map(function(q){return q.size})))}
+function freeFor(p){var t=taken();return S.partitions.filter(function(q){return !t[q.id]&&q.size>=p.size})}
+function popts(){var t=taken();return '<option value="">Add only (allocate later)</option><option value="auto">Auto ('+NAMES[S.algo]+')</option>'+S.partitions.filter(function(q){return !t[q.id]}).map(function(q){return '<option value="'+q.id+'">Place in '+q.id+' ('+q.size+' KB)</option>'}).join("")}
+function pt(rows,wait){if(!rows.length)return '<div class="empty">'+(wait?'No waiting processes.':'No allocated processes yet.')+'</div>';
+return '<div class="scroll"><table><thead><tr><th>Process</th><th>Memory</th><th>'+(wait?'Place in':'Partition')+'</th>'+(wait?'':'<th>Unused</th>')+'<th></th></tr></thead><tbody>'+rows.map(function(p){var id=esc(p.id),nm='<td><b>'+esc(p.name)+'</b> <span class="mono" style="color:var(--mute)">'+id+'</span></td><td class="mono">'+p.size+' KB</td>';
+if(wait){return '<tr>'+nm+'<td><select data-sel="'+id+'" style="width:auto"><option value="">Auto ('+NAMES[S.algo]+')</option>'+freeFor(p).map(function(q){return '<option value="'+q.id+'">'+q.id+' ('+q.size+' KB)</option>'}).join("")+'</select>'+(p.size>maxPart()?' <span class="pill n">too big</span>':(freeFor(p).length?'':' <span class="pill n">no free partition fits</span>'))+'</td><td><button class="btn pri" data-a="alloc" data-id="'+id+'">Allocate</button> <button class="btn dng" data-a="remove" data-id="'+id+'">Remove</button></td></tr>'}
+return '<tr>'+nm+'<td class="mono">'+p.pid+'</td><td class="mono" style="color:var(--frag)">'+(part(p.pid).size-p.size)+' KB</td><td><button class="btn" data-a="dealloc" data-id="'+id+'">Deallocate</button> <button class="btn dng" data-a="remove" data-id="'+id+'">Remove</button></td></tr>'}).join("")+'</tbody></table></div>'}
+function splitTables(){var a=S.processes.filter(function(p){return p.pid}),w=S.processes.filter(function(p){return !p.pid});
+return '<section class="card"><h2>Allocated ('+a.length+')</h2><p class="sub">Currently inside a partition.</p>'+pt(a,false)+'</section><section class="card"><h2>Waiting / deallocated ('+w.length+')</h2><p class="sub">Not in memory. Choose a partition for each one, or leave it on Auto.</p>'+pt(w,true)+'</section>'}
+function plist(){if(!S.processes.length)return '<div class="empty">No processes yet. Add one or press Fill memory.</div>';return '<div class="scroll"><table><thead><tr><th>Process</th><th>Memory</th><th>Status</th><th>Partition</th><th></th></tr></thead><tbody>'+S.processes.map(function(p){return '<tr><td><b>'+esc(p.name)+'</b> <span class="mono" style="color:var(--mute)">'+esc(p.id)+'</span></td><td class="mono">'+p.size+' KB</td><td><span class="pill '+(p.pid?"a":"n")+'">'+(p.pid?"Allocated":"Waiting")+'</span></td><td class="mono">'+(p.pid||"\u2014")+'</td><td><button class="btn dng" data-a="remove" data-id="'+esc(p.id)+'">Remove</button></td></tr>'}).join("")+'</tbody></table></div>'}
+function bars(){var a=S.processes.filter(function(p){return p.pid}),mx=Math.max.apply(null,[100].concat(S.partitions.map(function(q){return q.size})));
+return a.length?a.map(function(p){var z=part(p.pid).size;return '<div class="bar"><span>'+p.pid+' <small style="color:var(--mute)">'+esc(p.name)+'</small></span><div class="track"><div style="width:'+p.size/mx*100+'%"></div><div style="width:'+(z-p.size)/mx*100+'%"></div></div><b class="mono">'+(z-p.size)+' KB</b></div>'}).join(""):'<div class="empty">Allocate processes to compare used and unused memory.</div>'}
+function hist(n){var l=n?S.history.slice(0,n):S.history;return l.length?l.map(function(e){return '<div class="log"><span class="dot '+e.kind+'"></span><span>'+esc(e.message)+'</span><time>'+new Date(e.time).toLocaleTimeString()+'</time></div>'}).join(""):'<div class="empty">Events will appear here.</div>'}
+function cmpCard(){if(!S.processes.length||!S.partitions.length)return '';
+return '<section class="card"><h2>Algorithm comparison</h2><p class="sub">Replays all your processes in creation order on empty memory, once per algorithm. Lower fragmentation is better.</p><div class="scroll"><table><thead><tr><th>Algorithm</th><th>Allocated</th><th>Unallocated</th><th>Internal fragmentation</th><th>Utilization</th></tr></thead><tbody>'+compare().map(function(r){return '<tr class="'+(r.k===S.algo?'cur':'')+'"><td><b>'+NAMES[r.k]+'</b>'+(r.k===S.algo?' <span class="pill a">selected</span>':'')+'</td><td class="mono">'+r.a+'</td><td class="mono">'+r.u+'</td><td class="mono" style="color:var(--frag)">'+r.frag+' KB</td><td class="mono">'+Math.round(r.util)+'%</td></tr>'}).join("")+'</tbody></table></div></section>'}
+function config(){var sz=draft?draft.sizes:(S.partitions.length?S.partitions.map(function(p){return p.size}):[100,200,300,400]),tot=draft?draft.total:(S.total||1000);
+return '<section class="card"><h2>Configure fixed memory</h2><p class="sub">Creating a configuration starts a new simulation and clears existing processes.</p><form class="g" id="cfg"><label>Total memory (KB)<input name="total" type="number" min="0.01" step="any" value="'+tot+'" required></label><label>Number of partitions<input name="n" id="cn" type="number" min="1" max="64" value="'+sz.length+'" required></label>'+
+sz.map(function(z,i){return '<label>Partition P'+(i+1)+' (KB)<input name="s'+i+'" type="number" min="0.01" step="any" value="'+z+'" required></label>'}).join("")+'</form><p class="sub" id="sl" style="margin:8px 0 0"></p><p class="err" id="e">'+esc(err)+'</p><div class="acts"><button class="btn" data-a="sum">Use partition sum as total</button><button class="btn pri" data-a="mk">Create partitions</button></div></section>'+map()}
+function learn(){return '<div class="grid2">'+[["Fixed partitioning","Memory is split into partitions whose sizes never change. Each partition holds at most one process."],["First Fit","Scan partitions from P1 and use the first free one that is big enough. Fast, but may waste space in an early large partition."],["Best Fit","Look at all free partitions that fit and choose the smallest. A 150 KB process with free partitions of 200, 300 and 400 KB goes to the 200 KB one (50 KB wasted)."],["Worst Fit","Choose the largest free partition. The same 150 KB process goes to the 400 KB one (250 KB wasted), which usually gives the highest fragmentation in fixed partitioning."],["Internal fragmentation","Space left inside an occupied partition is wasted while that partition is in use. Fragmentation = partition size − process size, summed over occupied partitions only."],["Deallocation","Deallocating frees the whole partition, so its fragmentation becomes 0 KB and it can be used again."]].map(function(c){return '<section class="card" style="margin:0"><h2>'+c[0]+'</h2><p class="sub">'+c[1]+'</p></section>'}).join("")+'</div><section class="card" style="margin-top:16px"><h2>Worked example</h2><p class="sub">Partitions 100, 200, 300, 400 KB. Processes 70, 150, 250, 350 KB. First Fit and Best Fit both give 30 + 50 + 50 + 50 = 180 KB fragmentation. Try Worst Fit on the same processes and see the difference in the comparison table.</p></section>'}
+function body(){var k=m();
+if(view==="overview")return stats()+algoBar()+map()+'<div class="grid2"><section class="card"><h2>Process allocation</h2><p class="sub">'+S.processes.length+' processes</p>'+ptable(true)+'<div class="acts" style="margin-top:12px"><button class="btn" data-a="addp">Add process</button></div></section><section class="card"><h2>Internal fragmentation</h2><p class="sub">Used vs. unused, per partition</p>'+bars()+'</section></div><section class="card"><h2>Recent activity</h2>'+hist(3)+'</section>';
+if(view==="config")return config();
+if(view==="processes")return stats()+'<div class="acts" style="justify-content:space-between;align-items:center;margin-bottom:12px"><span><b>'+S.processes.length+'</b> processes</span><span><button class="btn" data-a="fill">Fill memory</button> <button class="btn pri" data-a="addp">Add process</button></span></div><section class="card"><h2>All processes</h2><p class="sub">Create and remove processes here. Place them in memory in the Allocate / Deallocate tab.</p>'+plist()+'</section>'+map();
+if(view==="allocation")return stats()+algoBar()+'<div class="acts" style="justify-content:space-between;align-items:center;margin-bottom:12px"><span><b>'+k.a+'</b> allocated / <b>'+k.u+'</b> waiting</span><button class="btn pri" data-a="all"'+(k.u?"":" disabled")+'>Allocate all ('+NAMES[S.algo]+')</button></div>'+splitTables()+map()+cmpCard();
+if(view==="analysis"){var rows=S.processes.filter(function(p){return p.pid});return '<section class="card"><small class="sub">Total internal fragmentation ('+NAMES[S.algo]+')</small><div class="big">'+k.frag+' <small style="font-size:18px">KB</small></div><div class="formula">Partition size − Process size = Internal fragmentation</div></section>'+cmpCard()+'<section class="card"><h2>Per partition</h2>'+bars()+'</section><section class="card"><h2>Breakdown</h2><div class="scroll"><table><thead><tr><th>Process</th><th>Partition</th><th>Partition size</th><th>Process memory</th><th>Fragmentation</th></tr></thead><tbody>'+rows.map(function(p){var z=part(p.pid).size;return '<tr><td>'+esc(p.name)+'</td><td class="mono">'+p.pid+'</td><td class="mono">'+z+' KB</td><td class="mono">'+p.size+' KB</td><td class="mono" style="color:var(--frag)">'+(z-p.size)+' KB</td></tr>'}).join("")+'</tbody><tfoot><tr><td colspan="4">Total</td><td class="mono">'+k.frag+' KB</td></tr></tfoot></table></div></section>'}
+if(view==="history")return '<section class="card"><h2>Activity log</h2><p class="sub">'+S.history.length+' events</p>'+hist()+'</section>';
+return learn()}
+function draw(){var t=TITLES[view];
+document.getElementById("nav").innerHTML=TABS.map(function(x){return '<button data-v="'+x[0]+'" class="'+(x[0]===view?"on":"")+'">'+x[1]+'</button>'}).join("");
+document.getElementById("main").innerHTML='<div class="top"><div><h1>'+t[0]+'</h1><p class="sub">'+t[1]+'</p></div><div><button class="btn" data-a="reset">Reset</button> <button class="btn pri" data-a="demo">Load data</button></div></div>'+(notice?'<div class="note" role="status">'+esc(notice)+'</div>':"")+body();
+if(view==="config"){var cf=document.getElementById("cfg");if(cf)sumLine(cf)}
+var md=document.getElementById("modal");
+if(!modal){md.innerHTML="";return}
+var c=modal==="p"?'<h2>Add a process</h2><form id="pf" style="display:grid;gap:10px"><label>Process ID<input name="id" placeholder="e.g. A5" required autofocus></label><label>Process name<input name="nm" placeholder="e.g. Process E" required></label><label>Memory required (KB)<input name="sz" type="number" min="0.01" step="any" required></label><label>Allocate<select name="pl">'+popts()+'</select></label><p class="err">'+esc(err)+'</p><div class="acts"><button type="button" class="btn" data-a="x">Cancel</button><button class="btn pri">Add process</button></div></form>'
+:'<h2>'+(modal==="r"?"Reset simulation?":"Load data?")+'</h2><p class="sub">'+(modal==="r"?"This removes all partitions, processes and history.":(S.partitions.length?"Keeps your "+S.partitions.length+" partitions ("+S.total.toLocaleString()+" KB)":"Creates 1,000 KB with four partitions")+", clears old processes, adds one process per partition that fills it exactly, plus two small processes that wait for a free partition.")+'</p><div class="acts"><button class="btn" data-a="x">Cancel</button><button class="btn '+(modal==="r"?"dng":"pri")+'" data-a="ok">'+(modal==="r"?"Reset":"Load data")+'</button></div>';
+md.innerHTML='<div class="ov" data-a="x"><div class="modal" role="dialog" aria-modal="true">'+c+'</div></div>'}
+function refit(f){var n=Math.min(64,Math.max(1,+f.n.value||1)),old=[],sz=[],i;for(i=0;f["s"+i];i++)old.push(+f["s"+i].value||100);for(i=0;i<n;i++)sz.push(old[i]!==undefined?old[i]:100);draft={total:+f.total.value||S.total||1000,sizes:sz};err="";notice="Partition fields updated to "+n+". Check the sizes, then press Create partitions.";draw()}
+function fit(f){var n=Math.min(64,Math.max(1,Math.floor(+f.n.value)||1)),cur=f.querySelectorAll('input[name^="s"]'),i;f.n.value=n;
+for(i=cur.length;i>n;i--){var l=cur[i-1].parentNode;l.parentNode.removeChild(l)}
+for(i=cur.length;i<n;i++){var lb=document.createElement("label");lb.innerHTML='Partition P'+(i+1)+' (KB)<input name="s'+i+'" type="number" min="0.01" step="any" value="100" required>';f.appendChild(lb)}}
+function psum(f){var t=0;Array.prototype.forEach.call(f.querySelectorAll('input[name^="s"]'),function(x){t+=+x.value||0});return t}
+function sumLine(f){var el=document.getElementById("sl");if(!el)return;var s=psum(f),t=+f.total.value||0;el.textContent="Partitions add up to "+s+" KB · total memory "+t+" KB"+(s>t?" — partitions are bigger than total memory.":s<t?" — "+(t-s)+" KB is left outside the partitions.":".");el.style.color=s>t?"var(--bad)":"var(--mute)"}
+function go(v){view=v;draft=null;notice="";err="";history.replaceState(null,"","#"+v);draw();scrollTo(0,0)}
+function act(a,id){notice="";if(a==="ok")draft=null;
+try{
+if(a==="alloc"){var sl=Array.prototype.filter.call(document.querySelectorAll("select[data-sel]"),function(x){return x.dataset.sel===id})[0];alloc(id,sl?sl.value:"");var pq=S.processes.filter(function(x){return x.id===id})[0];notice=pq&&pq.pid?id+" allocated to "+pq.pid+".":id+" could not be allocated: no free partition is big enough. Deallocate a process first (see History)."}
+else if(a==="dealloc"){dealloc(id);notice="Process deallocated. Its partition is free again."}
+else if(a==="remove"){remove(id);notice="Process removed."}
+else if(a==="all"){S.processes.filter(function(p){return !p.pid}).forEach(function(p){alloc(p.id)});notice="All pending processes checked using "+NAMES[S.algo]+"."}
+else if(a==="fill"){var t0=taken(),made=0;S.partitions.forEach(function(q){if(t0[q.id])return;var nid="F-"+q.id,c=1;while(S.processes.some(function(x){return x.id===nid}))nid="F-"+q.id+"-"+(++c);add(nid,"Fill "+q.id,q.size);alloc(nid,q.id);made++});var kk=m();notice=made?"Added "+made+" processes that exactly fill the free partitions. Utilization: "+Math.round(kk.util)+"%.":"No free partitions to fill."}
+else if(a==="algo"){S.algo=id;rec(S,"Algorithm changed to "+NAMES[id]+".");notice="Now using "+NAMES[id]+" for new allocations."}
+else if(a==="addp"){modal="p";err=""}
+else if(a==="reset"){modal="r"}else if(a==="demo"){modal="d"}
+else if(a==="x"){modal=null;err=""}
+else if(a==="ok"){if(modal==="r"){S=empty();rec(S,"Simulation reset.");notice="Simulation reset. Configure memory to start again."}else{demo();view="allocation";history.replaceState(null,"","#allocation");var kd=m();notice="Sample loaded: "+kd.a+" processes fill every partition ("+Math.round(kd.util)+"% utilization) and "+kd.u+" are waiting. Deallocate one, then allocate a waiting process."}modal=null}
+else if(a==="sum"){var sf=document.getElementById("cfg");sf.total.value=psum(sf);sumLine(sf);return}
+else if(a==="mk"){var g=document.getElementById("cfg"),sz=[];var cnt=Math.min(64,Math.max(1,+g.n.value||1));if(cnt!==document.querySelectorAll('#cfg input[name^="s"]').length){refit(g);return}for(var j=0;j<cnt;j++)sz.push(+g["s"+j].value);
+try{S=cfg(+g.total.value,sz);draft=null;err="";notice="Fixed partitions created. Your memory is ready."}catch(e){err=e.message;draft={total:g.total.value,sizes:Array.prototype.map.call(g.querySelectorAll('input[name^="s"]'),function(x){return x.value})};return draw()}}
+}catch(e){err=e.message}
+save();draw()}
+document.addEventListener("click",function(e){var t=e.target.closest("[data-v],[data-a]");if(!t)return;
+if(t.dataset.v){go(t.dataset.v);return}
+if(t.classList.contains("ov")&&e.target!==t)return;
+act(t.dataset.a,t.dataset.id)});
+document.addEventListener("submit",function(e){e.preventDefault();var f=e.target;if(f.getAttribute("id")==="pf"){var El=f.elements;try{var pl=El["pl"].value,sz=+El["sz"].value;if(pl&&pl!=="auto"){var qq=part(pl);if(!qq||taken()[pl]||qq.size<sz)throw Error(pl+" cannot hold "+sz+" KB. Pick a free partition that is big enough.")}add(El["id"].value,El["nm"].value,sz);var nid=El["id"].value.trim();if(pl)alloc(nid,pl==="auto"?"":pl);modal=null;err="";var pp=S.processes.filter(function(x){return x.id===nid})[0];notice=pp.pid?nid+" placed in "+pp.pid+".":(sz>maxPart()?nid+" ("+sz+" KB) is bigger than every partition, so it cannot be allocated.":(pl==="auto"?nid+" created, but no free partition fits it right now.":"Process created. Open Allocate / Deallocate to place it in a partition."));save()}catch(x){err=x.message}draw()}});
+document.addEventListener("change",function(e){var f=e.target.form;if(!f||f.id!=="cfg")return;if(e.target.name==="n")fit(f);sumLine(f)});
+document.addEventListener("input",function(e){var f=e.target.form;if(f&&f.id==="cfg")sumLine(f)});
+window.addEventListener("hashchange",function(){var h=location.hash.slice(1);if(TITLES[h]&&h!==view){view=h;draw()}});
+var h0=location.hash.slice(1);if(TITLES[h0])view=h0;
+draw();
+})();
+</script>
+</body>
+</html>
